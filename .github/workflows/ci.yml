@@ -15,6 +15,9 @@ jobs:
         redis-version: [ 6, 7, 8, valkey-8 ]
     name: Build project
     runs-on: ${{ vars.ACTION_RUNNER || 'ubuntu-latest' }}
+    env:
+      # Step conditions can't read secrets
+      HAS_MAVEN_MIRROR: ${{ secrets.MAVEN_MIRROR_URL != '' }}
     steps:
       - uses: actions/checkout@v6
       - name: Setup Java and Maven
@@ -22,6 +25,17 @@ jobs:
         with:
           java-version: ${{ matrix.java-version }}
           develocity-access-key: '${{ secrets.DEVELOCITY_ACCESS_KEY }}'
+      # Proves the build doesn't bypass the mirror
+      - name: Blackhole Maven Central
+        if: ${{ env.HAS_MAVEN_MIRROR == 'true' }}
+        uses: mhalbritter/maven-central-proxying/.github/actions/blackhole-maven-central@main
+      - name: Set up Maven Central mirror
+        if: ${{ env.HAS_MAVEN_MIRROR == 'true' }}
+        uses: mhalbritter/maven-central-proxying/.github/actions/maven-central-mirror@main
+        with:
+          url: ${{ secrets.MAVEN_MIRROR_URL }}
+          username: ${{ secrets.MAVEN_MIRROR_USERNAME }}
+          password: ${{ secrets.MAVEN_MIRROR_PASSWORD }}
       - name: Setup Redis
         uses: ./.github/actions/setup-redis/
         with:
