@@ -21,6 +21,7 @@ import static org.junit.jupiter.params.provider.Arguments.*;
 
 import java.lang.annotation.Annotation;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
@@ -36,6 +37,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.data.redis.ObjectFactory;
 import org.springframework.data.redis.StringObjectFactory;
+import org.springframework.data.redis.connection.ConnectionUtils;
 import org.springframework.data.redis.connection.DataType;
 import org.springframework.data.redis.connection.RedisConnection;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
@@ -215,7 +217,40 @@ class RedisJsonTemplateIntegrationTests<K> {
 		JsonOperations.JsonResults empty = template.array(key).path("$.forsakenDefeated").pop();
 		assertThat(empty).hasSize(1);
 		assertThat(empty.iterator().next().exists()).isFalse();
+		assertThat(empty.iterator().next().matches()).isEmpty();
 		assertThat(empty.as(long.class)).containsOnlyNulls();
+	}
+
+	@Test // GH-3513
+	@EnabledOnCommand("JSON.ARRPOP")
+	void arrayPopJsonNull() {
+
+		K key = keyFactory.instance();
+
+		template.set(key, Arrays.asList(1L, null));
+
+		// a popped JSON null exists, unlike an empty pop
+		JsonOperations.JsonResult result = template.array(key).pop().iterator().next();
+		assertThat(result.exists()).isTrue();
+		assertThat(result.isNull()).isTrue();
+		assertThat(result.as(Long.class)).isNull();
+	}
+
+	@Test // GH-3513
+	@EnabledOnCommand("JSON.ARRPOP")
+	void arrayPopRootNonArray() {
+
+		// Lettuce omits the root path, see https://github.com/redis/lettuce/issues/4076
+		// TODO: This needs to be fixed before the merge
+		assumeThat(ConnectionUtils.isLettuce(connectionFactory)).isFalse();
+
+		K key = keyFactory.instance();
+
+		template.set(key, DRAGON_REBORN);
+
+		JsonOperations.JsonResults results = template.array(key).pop();
+		assertThat(results).hasSize(1);
+		assertThat(results.iterator().next().exists()).isFalse();
 	}
 
 	@Test // GH-3390

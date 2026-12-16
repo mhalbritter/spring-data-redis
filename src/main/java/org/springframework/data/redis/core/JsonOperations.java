@@ -226,9 +226,10 @@ public interface JsonOperations<K> {
 		/**
 		 * Pop and return the last element of the JSON array at the configured path.
 		 *
-		 * @return the popped value for each matching path. A result does not {@link JsonResult#exists() exist} if the
+		 * @return the popped value for each match. A result does not {@link JsonResult#exists() exist} if the
 		 *         matched value is not an array or the array is empty.
 		 * @see <a href="https://redis.io/commands/json.arrpop">Redis Documentation: JSON.ARRPOP</a>
+		 * @since 4.3
 		 */
 		default JsonResults pop() {
 			return pop(-1);
@@ -239,9 +240,10 @@ public interface JsonOperations<K> {
 		 *
 		 * @param index the index of the element to pop. Negative values count from the end, {@code -1} pops the last
 		 *          element. Out-of-range indexes round to their respective array ends.
-		 * @return the popped value for each matching path. A result does not {@link JsonResult#exists() exist} if the
+		 * @return the popped value for each match. A result does not {@link JsonResult#exists() exist} if the
 		 *         matched value is not an array or the array is empty.
 		 * @see <a href="https://redis.io/commands/json.arrpop">Redis Documentation: JSON.ARRPOP</a>
+		 * @since 4.3
 		 */
 		JsonResults pop(int index);
 
@@ -519,8 +521,8 @@ public interface JsonOperations<K> {
 		 *
 		 * @param type the target type.
 		 * @param <V> the result type.
-		 * @return the deserialized value, or {@literal null} if the key is absent, the path has no matches, or the value is
-		 *         JSON {@literal null}.
+		 * @return the deserialized value, or {@literal null} if this result does not {@link #exists() exist}, the path has
+		 *         no matches, or the value is JSON {@literal null}.
 		 * @throws SerializationException if there is more than one match or the value cannot be deserialized.
 		 */
 		<V> @Nullable V as(Class<V> type);
@@ -533,8 +535,8 @@ public interface JsonOperations<K> {
 		 *
 		 * @param type the target type.
 		 * @param <V> the result type.
-		 * @return the deserialized value, or {@literal null} if the key is absent, the path has no matches, or the value is
-		 *         JSON {@literal null}.
+		 * @return the deserialized value, or {@literal null} if this result does not {@link #exists() exist}, the path has
+		 *         no matches, or the value is JSON {@literal null}.
 		 * @throws SerializationException if there is more than one match or the value cannot be deserialized.
 		 */
 		<V> @Nullable V as(ParameterizedTypeReference<V> type);
@@ -545,7 +547,8 @@ public interface JsonOperations<K> {
 		 * Each element of a match array becomes a separate {@code JsonResult}. For a result that already represents an
 		 * individual value, return a sequence containing this result.
 		 *
-		 * @return the matches in order, or an empty sequence if the key is absent or the path has no matches.
+		 * @return the matches in order, or an empty sequence if this result does not {@link #exists() exist} or the path
+		 *         has no matches.
 		 */
 		JsonResults matches();
 
@@ -556,7 +559,7 @@ public interface JsonOperations<K> {
 		 * representation. For values extracted from a larger response, preservation depends on the configured
 		 * {@link RedisJsonSerializer}. The built-in Jackson serializers preserve the original bytes.
 		 *
-		 * @return the JSON bytes, or {@literal null} if the key does not exist.
+		 * @return the JSON bytes, or {@literal null} if this result does not {@link #exists() exist}.
 		 * @see RedisJsonSerializer.Splitter#splitArray(byte[])
 		 * @see RedisJsonSerializer.Splitter#splitObject(byte[])
 		 */
@@ -568,7 +571,7 @@ public interface JsonOperations<K> {
 		 * <p>
 		 * The match array, if present, is retained.
 		 *
-		 * @return the JSON string, or {@literal null} if the key does not exist.
+		 * @return the JSON string, or {@literal null} if this result does not {@link #exists() exist}.
 		 * @see #asBytes()
 		 */
 		@Override
@@ -580,11 +583,11 @@ public interface JsonOperations<K> {
 		 * Apply the given function to the raw JSON bytes of this result.
 		 * <p>
 		 * The function receives the same representation as {@link #asBytes()}, including any match array or JSON
-		 * {@literal null} value. It is not invoked if the key does not exist.
+		 * {@literal null} value. It is not invoked if this result does not {@link #exists() exist}.
 		 *
 		 * @param mapper the function to apply to the JSON bytes.
 		 * @param <U> the mapped result type.
-		 * @return the function result, or {@literal null} if the key does not exist.
+		 * @return the function result, or {@literal null} if this result does not {@link #exists() exist}.
 		 */
 		default <U extends @Nullable Object> U map(Function<? super byte[], ? extends U> mapper) {
 
@@ -596,7 +599,7 @@ public interface JsonOperations<K> {
 		 * Return whether this result represents JSON {@literal null}.
 		 * <p>
 		 * For a match array, this method returns {@literal true} only if the array contains a single JSON {@literal null}
-		 * value. It returns {@literal false} if the key is absent or the path has no matches.
+		 * value. It returns {@literal false} if this result does not {@link #exists() exist} or the path has no matches.
 		 *
 		 * @return {@literal true} if this result represents JSON {@literal null}; {@literal false} otherwise.
 		 * @see #exists()
@@ -607,10 +610,8 @@ public interface JsonOperations<K> {
 		/**
 		 * Return whether this result carries a value.
 		 * <p>
-		 * For results read from a key, this is {@literal false} if the key does not exist. An existing key may have no
-		 * matches for the selected path or contain a JSON {@literal null} value. For results produced per match, such as
-		 * {@link JsonArraySpec#pop()}, this is {@literal false} if Redis replied with no value for that match, for example
-		 * because the matched value is not an array or the array is empty.
+		 * Returns {@literal false} if the key does not exist or the command returned no value. An existing result may
+		 * have no matches for the selected path or contain a JSON {@literal null} value.
 		 *
 		 * @return {@literal true} if this result carries a value; {@literal false} otherwise.
 		 * @see #matches()

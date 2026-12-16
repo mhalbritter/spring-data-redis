@@ -332,7 +332,7 @@ It also throws an `IllegalArgumentException` if Redis omits a requested path fro
 
 === Absent Values and JSON `null`
 
-`JsonResult.as(…)` returns `null` when the key does not exist, the path has no matches, or the selected value is JSON `null`.
+`JsonResult.as(…)` returns `null` when the result does not exist (for example, a missing key), the path has no matches, or the selected value is JSON `null`.
 Use `exists()`, `matches()`, and `isNull()` to distinguish these cases:
 
 [%header,cols="2,1,1,1,1"]
@@ -366,12 +366,18 @@ Use `exists()`, `matches()`, and `isNull()` to distinguish these cases:
 |1 element
 |`false`
 |the converted value
+
+|No value for a match (for example, `array(…).pop()` on a non-array or an empty array)
+|`false`
+|empty
+|`false`
+|`null`
 |===
 
 === Accessing Raw JSON
 
 Use `JsonResult.asBytes()` or `JsonResult.asString()` to access the JSON reply without converting it to a Java object or unwrapping the match array.
-Both methods return `null` if the key does not exist.
+Both methods return `null` if the result does not exist.
 For example, reading `$.firstName` with `asString()` returns `["John"]`, including the match array.
 
 You can access individual matches as JSON through `matches().asBytes()` or `matches().asString()`.

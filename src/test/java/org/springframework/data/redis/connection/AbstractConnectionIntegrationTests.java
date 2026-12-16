@@ -5235,6 +5235,45 @@ public abstract class AbstractConnectionIntegrationTests {
 				.containsExactly("3");
 	}
 
+	@Test // GH-3513
+	@EnabledOnCommand("JSON.ARRPOP")
+	void jsonArrPopWithoutValue() {
+
+		byte[] jsonKey = KEY_1.getBytes();
+
+		actual.add(connection.jsonCommands().jsonSet(jsonKey, JsonValue.raw("{\"nul\":[null],\"str\":\"x\",\"empty\":[]}")));
+		actual.add(connection.jsonCommands().jsonArrPop(jsonKey, JsonPath.raw("$.nul")));
+		actual.add(connection.jsonCommands().jsonArrPop(jsonKey, JsonPath.raw("$.str")));
+		actual.add(connection.jsonCommands().jsonArrPop(jsonKey, JsonPath.raw("$.empty")));
+		actual.add(connection.jsonCommands().jsonArrPop(jsonKey, JsonPath.raw("$.absent")));
+
+		// JSON null is a value, non-arrays and empty arrays yield null, no match yields no element
+		List<Object> result = getResults();
+		assertThat(result.get(0)).isEqualTo(true);
+		assertThat((List<byte[]>) result.get(1)).containsExactly("null".getBytes(StandardCharsets.UTF_8));
+		assertThat((List<byte[]>) result.get(2)).containsExactly((byte[]) null);
+		assertThat((List<byte[]>) result.get(3)).containsExactly((byte[]) null);
+		assertThat((List<byte[]>) result.get(4)).isEmpty();
+	}
+
+	@Test // GH-3513
+	@EnabledOnCommand("JSON.ARRPOP")
+	void jsonArrPopRootNonArray() {
+
+		// Lettuce omits the root path, see https://github.com/redis/lettuce/issues/4076
+		// TODO: This needs to be fixed before the merge
+		assumeThat(ConnectionUtils.isLettuce(connectionFactory)).isFalse();
+
+		byte[] jsonKey = KEY_1.getBytes();
+
+		actual.add(connection.jsonCommands().jsonSet(jsonKey, JsonValue.raw("{\"a\":1}")));
+		actual.add(connection.jsonCommands().jsonArrPop(jsonKey, JsonPath.root()));
+
+		List<Object> result = getResults();
+		assertThat(result.get(0)).isEqualTo(true);
+		assertThat((List<byte[]>) result.get(1)).containsExactly((byte[]) null);
+	}
+
 	@Test // GH-3390
 	@EnabledOnCommand("JSON.ARRTRIM")
 	void jsonArrTrim() {

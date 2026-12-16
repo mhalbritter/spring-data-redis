@@ -107,12 +107,7 @@ class LettuceJsonCommands implements RedisJsonCommands {
 		Assert.notNull(path, "Path must not be null");
 
 		return connection.invoke().from(RedisJsonAsyncCommands::jsonArrpop, key, toPath(path), index)
-				.get(it -> it.stream().map(value -> {
-
-					ByteBuffer buffer = value == null ? null : value.asByteBuffer();
-
-					return buffer == null ? null : ByteUtils.getBytes(buffer);
-				}).toList());
+				.get(it -> it.stream().map(value -> value == null ? null : ByteUtils.getBytes(value.asByteBuffer())).toList());
 	}
 
 	@Override
